@@ -1,0 +1,301 @@
+---
+title: "Week 3 – Understanding Your Data: Provenance, Quality & Risks"
+author: "Group Name / Members"
+date: "`r format(Sys.Date())`"
+format:
+  html:
+    toc: false
+    toc-depth: 2
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+## Overview {.unnumbered}
+
+::: callout-note
+### What this file is for
+
+This week’s focus is more on **reflection and documentation**, and less
+or not on coding.\
+You will describe where your data comes from, how trustworthy it is, and
+what risks or limitations it may carry.
+:::
+
+------------------------------------------------------------------------
+
+# Dataset Overview
+
+A short paragraph (3–5 sentences) describing:
+
+-   What your dataset is about
+-   Who published it
+-   When and how you accessed it
+-   Why it fits your project idea
+
+> -   *Our dataset contains global development indicators published by
+>     the world bank group, converting topics like health, environment,
+>     education, and economic domains such as life expectencey, infant
+>     mortality, air pollution, GDP per capita, and school enrollment
+>     rates.*
+> -   *We accessed our dataset via the world bank data portal in octobor
+>     2025 downloaded it in csv format.*
+> -   *This dataset is well-suited for our project because it offers
+>     standard and internationally comparable data that allow us to
+>     explore the patterns and disparities over time.*
+
+# Provenance Summary
+
+Use the table below to record evidence and assessments about your
+dataset. You can edit or expand it as needed. Please provide short
+support statement (1-2 lines each) for your verditcs.
+
+| Criterion | Evidence Checked | Verdict |
+|:---|:---|:---|
+| **Origin & Authority** | Who created the dataset? What was their purpose or methodology? | ✅ / ⚠️ / ❌ \| |
+
+> According to the different data which was used in our project , here
+> we listed the 4 main series which we used , the origin and methodology
+> is **different** for each one .
+>
+> -   **Mortality from CVD, cancer, diabetes or CRD between exact ages
+>     30 and 70 (%):**\
+>     **Origin**:World Health Organization, Global Health Observatory
+>     Data Repository **methodology**:Methodology: The probability of
+>     death between the exact ages of 30 and 70 is calculated using
+>     cause-specific mortality rates for each 5-year age group, applying
+>     standard life table methods. The estimates are derived from the
+>     WHO Global Health Estimates (GHE). These estimates represent WHO's
+>     best calculations, using standard categories, definitions, and
+>     methods to ensure cross-country comparability. They may not align
+>     with official national estimates.
+>
+> -   **Current health expenditure (% of GDP):**\
+>     **origin**: Global Health Expenditure database, World Health
+>     Organization \*\*methodology: **Methodology**: The Health SHA 2011
+>     tracks all health spending in a given country over a defined
+>     period of time regardless of the entity or institution that
+>     financed and managed that spending. It generates consistent and
+>     comprehensive data on health spending in a country, which in turn
+>     can contribute to evidence-based policy-making.
+>
+> -   **GDP per capita (current US\$)** \*origin:Country official
+>     statistics, National Statistical Organizations and/or Central
+>     Banks; National Accounts data files, Organisation for Economic
+>     Co-operation and Development (OECD); Staff estimates, World Bank
+>     (WB)\
+>     **methodology**: The System of National Accounts (SNA) is an
+>     international framework for compiling national accounts. It
+>     describes how economic activity is measured, identifying which
+>     agents are involved and for what purpose. At its core is the
+>     production of goods and services, which generate value added — the
+>     basis of GDP. The income derived from GDP is then distributed
+>     among different economic agents, enabling consumption or saving
+>     for future use. The SNA captures these economic flows by defining
+>     institutional units and structuring accounts that record all
+>     stages of production, income distribution, and consumption.
+>
+> -   **Mortality rate, infant (per 1,000 live births)**\
+>     **origin**:UN Inter-agency Group for Child Mortality Estimation,
+>     UN Children's Fund (UNICEF) **methodology**:Estimates of neonatal,
+>     infant, and child mortality vary across sources and countries,
+>     making comparisons difficult. To standardize these estimates, the
+>     United Nations Inter-agency Group for Child Mortality Estimation
+>     (UN IGME)—including UNICEF, WHO, the World Bank, and
+>     others—developed a statistical method that reconciles differences
+>     by using all available data. This method fits country-specific
+>     regression models to produce best-estimate mortality trends. Key
+>     data sources include vital registration systems (ideally covering
+>     ≥90% of events) and survey or census-based estimates.
+
+**Coverage & Completeness** \| Time span, geography, variables, sample
+size, missingness \| ✅ / ⚠️ / ❌ \|
+
+> **time span**: 2000-2023\
+> **countries included**: Brazil ,China Egypt, Arab Rep., Germany,
+> India, Japan, Mexico, Nepal, Nigeria, South Africa\
+> **variables**: "Country Name",\
+> "Mortality from CVD, cancer, diabetes or CRD between exact ages 30 and
+> 70 (%)",\
+> "Current health expenditure (% of GDP)", "Life expectancy at birth,
+> total (years)",\
+> "Mortality rate, infant (per 1,000 live births)",\
+> "GDP per capita (current US\$)", *2024* "PM2.5 air pollution,\
+> mean annual exposure (micrograms per cubic meter)",\
+> *2020* "Carbon dioxide (CO2) emissions excluding LULUCF per capita (t
+> CO2e/capita)",\
+> "Prevalence of undernourishment (% of population)",*2022*\
+> "Prevalence of overweight, weight for height (modeled estimate, % of
+> children under 5)",\
+> 2024 "School enrollment, tertiary (% gross)"\
+> **sample size**: 11 variables \* 12 countries \* 24 years =3168 values
+> in total
+
+```         
+```
+
+**missingness**
+
+```{r}
+read_csv("data/processed/long_cleaned.csv")
+missed_data <- long_cleaned |> summarise(across(everything(),~sum(is.na(.))))
+missed_data
+```
+
+**Timeliness & Stability** \| Last update date, update frequency, schema
+consistency \| ✅ / ⚠️ / ❌ \|
+
+> **Last update date**:\
+> "PM2.5 air pollution, mean annual exposure (micrograms per cubic
+> meter)":**2020**\
+> "Prevalence of undernourishment (% of population)":**2022**\
+> "Prevalence of overweight, weight for height (modeled estimate, % of
+> children under 5)": **2024**\
+> "Mortality rate, infant (per 1,000 live births)", "GDP per capita
+> (current US\$)":**2024**\
+> The rest of the indicators have been lastly updated at **2023**
+
+> **frequency**: all of the the indicators are annually updated
+>
+> **schema consistency**: the data set is consistent
+
+**Format & Access** \| CSV/Excel/JSON/API? Can you reproduce the import
+path? \| ✅ / ⚠️ / ❌ \|
+
+|  |  |
+|----|----|
+| CSV (Databank URL, static) | Yes, Using the Databank website and by selecting the same indicators, years, countries |
+
+**Documentation & Versioning** \| Data dictionary, changelog,
+DOI/version number \| ✅ / ⚠️ / ❌ \|
+
+**License & Attribution** \| License type, URL, and required credit
+statement \| ✅ / ⚠️ / ❌ \|
+
+> License: **Creative Commons Attribution 4.0 (CC-BY 4.0)**\
+> URL: https://datacatalog.worldbank.org/public-licenses#cc-by
+
+**Sensitivity & Ethics** \| Contains or could infer personal or
+sensitive information? \| ✅ / ⚠️ / ❌ \|
+
+> this Dataset doesn't contain any sensitive and personal information.
+
+## Understanding Each Criterion
+
+------------------------------------------------------------------------
+
+## Licensing Details
+
+Fill in the fields below using information from your dataset’s source
+page. Copy the exact text if provided.
+
+> **License Name:** Creative Commons Attribution 4.0 International (CC
+> BY 4.0)\
+> **License Link:** https://creativecommons.org/licenses/by/4.0/\
+> **Attribution Text (if provided):** “World Bank Group. World
+> Development Indicators.\
+> **Notes on Limitations (e.g., Non-Commercial):** Data is free to use
+> for any purpose, including commercial use, as long as proper
+> attribution is given.
+
+::: callout-tip
+If you cannot find a license, state:\
+*“No explicit license visible; flagged for clarification or restricted
+use.”*
+:::
+
+------------------------------------------------------------------------
+
+# Early Risks Reflection
+
+Write about **150 words** identifying key risks or concerns, such as:
+
+> 1)  **Limited geographic coverage:** Our dataset includes 12
+>     countries, and many countries are not included.
+> 2)  **Multiple data sources:** The indicators are compiled from
+>     multiple sources with distinct methodologies
+> 3)  **Methodological inconsistency:** Some minor differences in
+>     definitions, estimation techniques, and data quality.
+> 4)  Missing data or uneven coverage
+> 5)  some developed countries had more information than other
+>     developing countries , leading to a sort of **bias.**
+> 6)  this issue (5) can lead us to not be accurate and maybe cause some
+>     wrong interpretation if we haven't **cleaned** our data properly.
+>
+> > Tip: Think “If someone reused our results, what could mislead them?”
+
+------------------------------------------------------------------------
+
+# (Optional) API Comparison
+
+If applicable, you may compare data access via direct download vs API.\
+Below is an optional R code snippet to illustrate how APIs differ from
+static downloads.
+
+> *this is a sample API from the worldbank (we changed the information
+> inside it to fit out dataframe partially), since our dataframe is not
+> avalible as a CSV on a Website so using api is a bit more complicated
+> for our case, we rather download it staticly and just use the csv.*
+
+```{r}
+#| eval: false
+library(httr)
+library(jsonlite)
+library(dplyr)
+library(purrr)
+library(tidyr)
+
+# 1) Choose what you want
+INDICATORS   <- c("SP.POP.TOTL", "NY.GDP.MKTP.CD")  # WDI codes
+COUNTRY_ISO3 <- "GBR"
+YEAR_FROM    <- 2015
+YEAR_TO      <- 2023
+
+# 2) Helper: fetch ONE indicator for your country & years
+get_wdi <- function(ind, iso3, y1, y2) {
+  url <- sprintf("https://api.worldbank.org/v2/country/%s/indicator/%s",
+                 iso3, ind)
+  res <- GET(url, query = list(
+    date = sprintf("%d:%d", y1, y2),
+    per_page = 20000,
+    format = "json"
+  ))
+  stop_for_status(res)
+  dat <- fromJSON(content(res, "text", encoding = "UTF-8"))
+  # dat is a list of length 2: [[1]] metadata, [[2]] data rows
+  as_tibble(dat[[2]]) %>%
+    transmute(
+      countryiso3code,
+      date = as.integer(date),
+      indicator = indicator$id,
+      value
+    )
+}
+
+# 3) Call the API for each indicator and combine
+api_data <- map_dfr(INDICATORS, get_wdi, iso3 = COUNTRY_ISO3,
+                    y1 = YEAR_FROM, y2 = YEAR_TO) %>%
+  arrange(indicator, date)
+
+print(api_data)
+```
+
+Summarise your observations (e.g., freshness, column structure, metadata
+differences).
+
+------------------------------------------------------------------------
+
+# (Optional) Scouting / Alternative Data
+
+List any other datasets you explored (name, link, why rejected or
+unsuitable). These could be the datasets that are somehow comparable to
+what you are currently using.\
+A short bullet list is enough.
+
+| Dataset / Source | Relation to Main Dataset | Outcome / Issues |
+|:---|:---|:---|
+| Prevalence of current tobacco use (% of adults) | to relate the health **expenditure** to tobacco usage to check the insights | the issue was the missing values exceeded 40% so it could lead us to wrong outputs and bias. |
+| UHC Service Coverage Index | we could use it as the outcome of health **expenditure** | the issue was the missing values exceeded 40% so it could lead us to wrong outputs and bias. |
+| Prevalence of overweight, weight for height (modeled estimate, % of children under 5) | to relate the health **expenditure** to outcome of health | the issue was the missing values exceeded 40% so it could lead us to wrong outputs and bias. |
+
+------------------------------------------------------------------------

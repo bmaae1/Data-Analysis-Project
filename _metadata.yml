@@ -1,0 +1,36 @@
+# _metadata.yml
+# Shared defaults for all weekly QMDs in the group project
+
+author:
+  - "Group ID: REPLACE_WITH_GROUP_ID"
+
+format:
+  html:
+    toc: true
+    number-sections: true
+    code-fold: true
+    code-summary: "Show code"
+    smooth-scroll: true
+    theme: cosmo
+    df-print: paged
+    toc-depth: 2
+    fig-cap-location: bottom
+    tbl-cap-location: top
+
+execute:
+  echo: true
+  warning: false
+  message: false
+  error: false
+  freeze: auto
+
+editor: visual
+
+fig-width: 7
+fig-height: 4.5
+fig-dpi: 120
+tbl-colwidths: auto
+
+date: today
+lang: en
+

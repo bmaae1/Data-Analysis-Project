@@ -1,0 +1,230 @@
+---
+title: "Week 4 – Statistics: Distributions & First Model"
+author: "Group Name / Members"
+date: "`r format(Sys.Date())`"
+format:
+  html:
+    toc: false
+    toc-depth: 2
+---
+
+## Overview {.unnumbered}
+
+::: callout-note
+### What this file is for
+
+This week is hands-on with **statistics**. You will: - Measure spread (**SD, IQR**) for two numerical variables - Visualise **distribution shapes** (histograms + Normal overlays) - Fit a **simple linear regression** (e.g., `grade ~ study_hours`) - Inspect **residuals** to check model fit - Record brief **group reflections**
+
+Work with your **cleaned Week 2 dataset** (no impossible or extreme values).
+:::
+
+------------------------------------------------------------------------
+
+# Dataset & Setup
+
+Use your cleaned dataset prepared in Week 2. Mind the file path.
+
+```{r}
+library(tidyverse)
+
+# Load your cleaned dataset
+long_cleaned <- read_csv("data/processed/long_cleaned.csv")
+
+
+# Quick structure check
+long_cleaned
+str(long_cleaned)
+
+```
+
+> ***Confirm (1–2 lines):** that the dataset loaded correctly (rows/columns) and that `grade` and `study_hours` are numeric.*
+>
+> *Data loaded successfully with 288 rows and 13 columns.the health_exp and*
+>
+> *mortality are both numeric.(double)*
+
+# Spread & Variability
+
+Compute summaries, SD, and IQRs for at least two two main variables from your dataset (e.g., `grade` and `study_hours`).
+
+```{r}
+# Summaries
+library(dplyr)
+
+long_cleaned %>%
+  summarise(
+    sd_mortality = sd(mortality, na.rm = TRUE),
+    sd_health_exp = sd(health_exp, na.rm = TRUE),
+    IQR_mortality = IQR(mortality, na.rm = TRUE),
+    IQR_health_exp = IQR(health_exp, na.rm = TRUE)
+  )
+```
+
+**Comment (2–3 lines):** Which variable varies more? Are the ranges reasonable? What does the **IQR** say about the middle 50%?
+
+> Mortality shows more variability than health_exp (SD_mortality(5.30) \> SD_health_exp(3.61)). Ranges look reasonable for our context (no impossible values). The IQRs indicate that the middle 50% of mortality rates fall roughly between about 14.6 and 22.1, while the middle 50% of health expenditures range between about 4.7 and 10.1.
+>
+> 18.08 ± (7.48 / 2)
+>
+> 7.38 ± (5.37 / 2) ---
+
+# Distribution Shapes
+
+Plot histograms and compare with a Normal curve for the same variables.
+
+```{r}
+# Histogram and normal curve for variable 1
+data_hist <- long_cleaned %>% 
+  filter(!is.na(health_exp),!is.na(mortality))
+
+# plotting health_exp
+hist(data_hist$health_exp,breaks = 30, probability = TRUE,
+     main='health expenditure (% of GDP)',xlab = 'percentage of  GDP',
+     col='green',border = 'black')
+
+# Overlay a Normal curve
+curve(dnorm(x,mean(data_hist$health_exp),
+            sd(data_hist$health_exp)),
+      add=TRUE,lwd=2,col='blue')
+```
+
+```{r}
+# plotting mortality
+hist(data_hist$mortality,breaks = 30,col='skyblue',border='black',
+     main='mortality rate from diseases',xlab='mortality rate',
+     probability = TRUE
+     )
+
+# Overlay a Normal curve
+curve(dnorm(x,mean(data_hist$mortality),sd(data_hist$mortality)),
+      lwd=3,col='red',add=TRUE
+      
+      )
+```
+
+**Comment (2–3 lines):** Is each variable roughly Normal, skewed, or heavy-tailed? Does the red curve fit well? Any gaps or outliers?
+
+> The first variable (health_exp) is a little bit left skewed with some outliers, while the second variable (mortality) is roughly normal but with a heavy tail on the left side.
+
+------------------------------------------------------------------------
+
+# First Model (Simple Linear Regression)
+
+Fit a simple linear model (use appropriate variables and reason your choice).
+
+```{r}
+# create a model usinf lm and provide summary
+linear_model <- lm(mortality~health_exp,data=data_hist)
+summary(linear_model)
+
+# plotting 
+plot(data_hist$health_exp,data_hist$mortality,
+     xlab='health_expenditure (% of GDP)',ylab='rate of mortality from diseases',pch=19,col='grey',cex=0.8)
+
+#plotting the linear regression line
+abline(linear_model,col='red',lwd=2)
+```
+
+**Interpretation (3–4 lines):** - Intercept (β₀) = *24.12411* means *the predicted rate of mortality due to diseases (dependant variable) when the health expenditure (independant variable) is at 0% of GDP is around (24.12)*
+
+<div>
+
+> -   Slope (β₁) = *-0.82664* means *for each additional increase in the health expenditure percentage leads to a decrease in the mortality rate by around 0.83*
+>
+> -   (Optional) Is the slope statistically significant (p-value)? \> yes it is a statistically significant because the P value is very low(\<2e-16)\*
+>
+> -   (Optional) How much variation does the model explain (R²)? \>According to the linear model data around 31.4% of the variations of the mortality rate is explained by the health expenditure percentage of GDP\*
+
+</div>
+
+::: callout-note
+### What is a model?
+
+A **model** is a simplified, mathematical explanation of how things relate or behave.\
+It is **expressed mathematically** (equation/algorithm), **summarises** relationships, **simplifies** what matters, **generalises (within limits)**, and **must be interpretable**.
+
+> A good model is clear, honest, and useful — not a perfect copy of reality, but a way to think better about it.
+:::
+
+------------------------------------------------------------------------
+
+# Model Fit (Residuals)
+
+Residuals are **errors** = observed − predicted. They should look like random noise around 0.
+
+```{r}
+# creating a model between fitted values and residuals
+#plotting
+plot(linear_model$fitted.values,linear_model$residuals,
+     main=' Fitted values vs Residuals',
+     xlab='Fitted values',ylab='Residuals',
+     pch=20)
+
+# creating a linear model between the residuals and fitted values
+# first we have to create a data frame of both of the variables
+values_df <- data.frame(
+  fitted_values=linear_model$fitted.values,
+  residuals=linear_model$residuals
+)
+
+values_model <- lm(residuals~fitted_values,data=values_df)
+
+abline(values_model,lwd=2,col='red')
+```
+
+**Comment (2–3 lines):** Are residuals roughly centred around 0 and randomly scattered? Any patterns or extreme points? What does this suggest about model fit? \>
+
+> yes they are, and that means that the model is appropriate and is not systemically biased as when the errors are roughly balanced around zero they, on average, cancel each other out \*
+
+------------------------------------------------------------------------
+
+# Explore Other Models
+
+## Multiple Linear Regression
+
+Mortality = b0 + b1 \* HealthExp + b2 \* GDP + b3 \* LifeExpectancy + error mortality \~ health_exp + gdp_per_capita + life_expectancy The multiple regression model includes health expenditure, GDP per capita, and life expectancy as predictors of mortality. Together, these variables explain more variation in mortality than any single factor alone, improving model accuracy. The negative coefficients indicate that higher spending, wealth, and life expectancy are generally associated with lower mortality rates.
+
+```{r}
+multi_model <- lm(
+  mortality ~ health_exp + gdp_per_capita + life_expectancy,
+  data = long_cleaned,
+  na.action = na.exclude
+)
+
+multi_pred <- tibble(
+  actual    = long_cleaned$mortality,
+  predicted = predict(multi_model)
+) %>% drop_na(predicted)
+
+ggplot(multi_pred, aes(x = predicted, y = actual)) +
+  geom_point(alpha = 0.7, color = "darkgreen") +
+  geom_abline(slope = 1, intercept = 0, color = "red", linetype = "dashed") +
+  labs(title = "Observed vs Predicted Mortality (Multiple Regression)",
+       x = "Predicted Mortality",
+       y = "Actual Mortality")
+
+
+
+```
+
+# Group Reflection
+
+Keep answers short and specific (1–2 sentences each).
+
+| Question | Reflection |
+|:-----------------------------------|:-----------------------------------|
+| **Distributions:** What did shapes reveal about variation or consistency? | Skewness and outliers in some variables reflected a sort of variability.while others featured a bill shaped plotting, reflecting a roughly normal distribution. |
+| **Model:** What does your regression line suggest about the relationship? | There is inverse relationship between the two variables given by negative slope of the regression line. |
+| **Learning:** What was the main thing you learned about your dataset this week? | From the low p-value, we made sure data values can be trusted, and significant interpretations can be made based on them. |
+
+------------------------------------------------------------------------
+
+# Expected Outputs
+
+Your file should include (at least): - Two distribution plots - One scatterplot with fitted regression line - One residual plot - Regression summary with brief interpretation - Completed reflection table
+
+------------------------------------------------------------------------
+
+# You are free to explore further along modeling (e.g., trying different variable combinations, or trying multiple regression, or different models available in R libraries).
+
+# You may also explore along p-values and R².

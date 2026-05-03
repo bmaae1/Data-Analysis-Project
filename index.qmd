@@ -1,0 +1,37 @@
+---
+metadata-files: ["_metadata.yml"]
+title: "Overview of Data Science Practice (MA7441)"
+subtitle: "Group Project Hub"
+---
+
+# Project Overview
+
+Welcome to your group repository for the **Overview of Data Science Practice (ODS)** project.  
+Each week you will complete a small segment of the overall project.  
+The combined work across all weeks will form your final **Group Report (20%)** and feed into your **Individual Reflections (80%)**.
+
+---
+
+## Weekly Reports
+
+Render your weekly QMD files to the `outputs/` folder and link them here:
+
+| Week | Topic | Rendered Output |
+|------|--------|----------------|
+| Week 2 | Kick-off & First Wrangling | [View Report](outputs/week2_report.html) |
+| Week 3 | Provenance & Augmentation | *(to be added)* |
+| Week 4 | Descriptive Statistics & Risks | *(to be added)* |
+| Week 5 | Bias, Ethics & Reproducibility | *(to be added)* |
+| Week 6 | AI in Workflow (Critical Use) | *(to be added)* |
+| Week 7 | Visualisation & Storytelling | *(to be added)* |
+
+---
+
+## Rendering Instructions
+
+From your project root, run (inside RStudio or terminal):
+
+```bash
+quarto render week2_analysis.qmd --to html --output outputs/week2_report.html
+
+

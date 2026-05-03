@@ -1,0 +1,178 @@
+---
+title: "Week 5 – Bias, Fairness, Ethics & Reproducibility"
+author: "ods_Group4"
+date: "`r format(Sys.Date())`"
+format:
+  html:
+    toc: false
+    toc-depth: 2
+---
+
+# Week 5 – Bias, Fairness, Ethics & Reproducibility
+
+This week extends trust in data to trust in practice:
+
+\(1\) Bias & Fairness (is coverage. /outcome equitable?)
+
+\(2\) Ethics via FATE (Fairness, Accountability, Transparency, Explainability)
+
+\(3\) Reproducibility (can others re-run and verify the same results ?)
+
+```{r message=FALSE}
+library(tidyverse)
+SEED <- 42
+set.seed(SEED)
+
+# One seed for reproducibility across all random steps in this file
+
+data <- read_csv("data/processed/long_cleaned.csv")
+glimpse(data)
+```
+
+# Overview
+
+• Goal (this week): Show how clean data can still be unfair, choose a fairness perspective that fits our purpose, and make our workflow reproducible and auditable.
+
+• Data context: Country-level indicators including at least country, mortality, health_exp, and companions like gdp_per_capita, life_expectancy.
+
+• Fairness : Primarily representation fairness (are countries covered evenly ?), with a small outcome fairness peek (do simple models behave similarly across groups ?).
+
+# 5.1 Why “Clean” Doesn’t Mean “Fair”
+
+Fairness depends on purpose. Even if every row is tidy, the dataset might over represent some countries or years . So We first check coverage and missingness by country.
+
+```{r}
+# ---  fairness-coverage  ---
+data <- data %>%
+  mutate(row_has_na = !complete.cases(.))  # add helper flag before grouping
+
+
+missing_data <- data %>%
+  group_by(country) %>%
+  summarise(
+    missing_per_country = sum(is.na(across(everything()))),
+    rows_per_country    = n(),
+    pct_rows_with_any_na = mean(row_has_na) * 100
+  ) %>%
+  arrange(missing_per_country) %>% print()
+
+ggplot(missing_data, aes(x = reorder(country, missing_per_country),
+                         y = missing_per_country)) +
+  geom_col(fill = "red") +
+  labs(title = "Total Missing Cells by Country",
+       x = "Country", y = "Count of NAs") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+**Interpretation (imbalance vs bias)**. Countries such as **Nigeria, Germany, and South Africa** have higher counts of missing values, while the **United Kingdom, China, and India** have fewer missing entries. This uneven distribution indicates an **imbalance** in data completeness. **Imbalance is not automatically unfair**; it becomes unfair only if we generalise conclusions to countries with poor coverage.
+
+Project stance: We will limit claims to countries/periods that are well represented.
+
+## 5.1.1 Where Bias Creeps In (Pick the most relevant row)
+
+Sampling bias (⚠️ partly under our control). Our purpose is to compare mortality vs health expenditure across countries; if some regions are sparsely represented or have many missing cells, averages and model fits will be tilted. What we can do now:
+
+-   Be explicit about scope and show coverage/NA summaries (✅).
+
+-   Consider subgroup reporting rather than one global claim (✅).
+
+## 5.1.2 Quick Demo — Imbalance ≠ Bias (contextual note)
+
+If our question is “What patterns exist in this dataset?”, an imbalanced distribution is descriptive, not unfair. If our claim is “This reflects all countries”, the same imbalance becomes bias. We therefore tie every result to its intended scope.
+
+# 5.2 Exploring Fairness & Trade-offs
+
+There is no single “correct” fairness metric. For our current descriptive and simple predictive checks: • Representation fairness: Are groups (countries/regions) visible in comparable amounts? • Outcome fairness (preview): Do simple models have similar error across groups (e.g., “Developed” vs “Other”)?
+
+We report subgroup sizes and basic error metrics where relevant.
+
+## 5.2.2 Mini Check — Groupwise Outcomes (Developed vs Others)
+
+```{r}
+developed_countries <- c("United States", "United Kingdom", "Germany", "Japan")
+
+data2 <- data %>%
+  mutate(group_dev = if_else(country %in% developed_countries, "Developed", "Other"))
+
+
+```
+
+# Short model on a random subset (simple linear model)
+
+```{r}
+# taking a random sample and creating a model between two variables
+sample_data <- sample_n(data,30)
+
+sample_model <- lm(mortality ~ health_exp, data = sample_data) %>% print()
+summary(sample_model)$coefficients
+
+```
+
+**Observations**: The intercept (23) means that when health expenditure is 0 (a theoretical point), the expected mortality rate would be about 23%. The slope (-0.57) indicates that for every 1-unit increase in health expenditure, the mortality rate decreases by roughly 0.57 percentage points on average. The p-value (0.019) is below 0.05, showing that the negative association between health expenditure and mortality is statistically significant. This supports the interpretation that countries spending more on health tend to have lower mortality, though this is an association, not proof of causation.
+
+# Short model for random subset based on developed countries data
+
+```{r}
+developed_country <- data %>% filter(grepl("United States|United Kingdom|Germany|Japan", country)) 
+
+sample_2 <- sample_n(developed_country,30)
+
+sample_2_model <- lm(mortality~health_exp,data=sample_2)
+
+summary(sample_2_model)$ coefficients
+
+```
+
+From here we can see that the interception is 8.62 different from previous model, as well as the slope which is slightly positive in contrast to previous model, but this can be returned to the fact that developing countries have higher mortality rates and low health expenditure so the negative relationships dominates while for the developed countries other factors may dominate and that is what we established through our previous weeks analyses, comparing between Japan and the United States made it clear that Increasing the health expenses does not necessarily result in a decrease in the mortality rate
+
+In addition, the P value for the slope (0.0043) is \< 0.05, indicating the interpretation is significant
+
+# Correlation analysis (mortality vs health_exp)
+
+```{r}
+cor_test <- cor.test(data$mortality, data$health_exp, use = "complete.obs")
+cor_test
+```
+
+The correlation coefficient (-0.56) means that there is a moderately strong negative relationship between both of the indicators
+
+The P value is much \>0.05, indicating that the coefficient (r) between mortality and health expenditure is statistically significant
+
+The confidence interval from -0.64 to --0.47, sterling that the correlation coefficient is very much likely to lie between these two numbers which strengthens the conclusion that the coefficient is inversly moderately strong
+
+# 5.6 Saving reproducibility Details
+
+```{r}
+sink("session-info.txt") 
+cat("=== Reproducibility Log ===\n") 
+cat("Random seed used: 42\n") 
+cat("Date:", Sys.Date(), "\n\n") 
+sessionInfo() 
+sink() 
+# Confirm file creation (returns TRUE if created) 
+file.exists("session-info.txt")
+
+```
+
+```{r}
+
+# predict mortality values based health expenditure values
+
+n <- nrow(data)
+rows_index <- sample(seq_len(n), size = n*0.75 )
+
+actual_data <- data[rows_index,]
+
+prediction <- data[-rows_index,]
+
+# modelling actual_data
+
+model_actual_data <- lm(mortality ~ health_exp, data = actual_data) %>% print()
+
+predicted_data <- predict(model_actual_data, newdata = prediction)
+
+cor(predicted_data, prediction$mortality, use = "complete.obs") # to ignore NAs
+
+```
+
+There is moderate positive correlation (≈ 0.558) between the model’s predicted mortality values and the actual mortality values in the test data — in other words, our model’s predictions follow the real trend reasonably well but not perfectly.

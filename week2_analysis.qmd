@@ -1,0 +1,488 @@
+---
+execute:
+  echo: true
+title: "Week 2 – Dataset Exploration and First Wrangling"
+subtitle: "Selecting, Cleaning, and Understanding Your Data"
+author: "Group ID: ods-group-project-ods-team-4"
+output-dir: outputs
+format:
+  html:
+    toc: true
+    embed-resources: true   # bundles images/CSS into one self-contained HTML
+---
+
+# Overview
+
+*Introduce the purpose of Week 2 and what this document covers.*
+
+-   Key aims of this week
+
+    > -   *Explore the raw data to understand its structure and quality.*
+    >
+    > -   *Apply Data cleaning and wrangling techniques (reshape, rename, handle NA s)*
+    >
+    > -   *Produce basic visualizations and summary statistics*
+    >
+    > -   *Document each step clearly for reproducibility*
+
+-   Expected outcomes
+
+    > -   *A cleaned, tidy dataset saved for reuse.*
+    >
+    > -   *A clear understanding of the key variables and their relationships.*
+    >
+    > -   *Foundational plots and tables that reveal initial patterns.*
+
+-   General encouragement statement
+
+------------------------------------------------------------------------
+
+# Dataset Selection and Rationale
+
+## 1.1 Dataset choice
+
+*Explain what dataset you are using and why.*
+
+> *We are using a dataset compiled from the **World Bank Data** platform. It contains annual indicators for multiple countries over roughly **23 years**, covering topics related to **health expenditure, economic growth, and population health outcomes**.*
+>
+> *Key variables include Current health expenditure (% of GDP), Mortality from CVD, cancer, diabetes or CRD between exact ages 30 and 70 (%), Life expectancy at birth, and GDP per capita (current US\$).*
+>
+> *We chose this dataset because its from a **reliable, publicly accessible, and comprehensive** source and it connects two of our members interests together(both health and finance) and it lead us to some interesting results.*
+
+(Insert code cells – load dataset)
+
+```{r}
+#| message: false
+#| warning: false
+#| paged-print: false
+# Example: load dataset
+library(tidyverse)
+
+# ---- 1) Read data ----
+raw <- read_csv("data/raw/raw_data_2.csv")
+
+```
+
+## 1.2 Justification
+
+> *We wanted some real-world dataset related to **health and finance** which would help us explore whether increased spending in the health sector is associated with improvements in the population’s overall health and its relation to GDP.*
+
+Describe why this dataset suits your project idea.
+
+> *Because it is from a credible source not requiring licensing (Data World Bank),and it covers a wide range of time (about 23 years) giving good insight and real results.*
+
+# 2 First Glimpse of the Data
+
+## 2.1 Initial inspection
+
+Discuss the structure, dimensions, and variable types.
+
+(Insert code cells – glimpse, summary)
+
+```{r}
+# Example: check structure
+str(raw)
+head(raw)
+glimpse(raw)
+```
+
+## 2.2 Observations
+
+Summarise key insights about shape, columns, and data types.
+
+```{r}
+summary(raw)
+class(raw)
+
+```
+
+# 3 Initial Data Wrangling
+
+Document cleaning, transformations, and reasoning.
+
+```{r}
+#| paged-print: true
+# cleaning operations
+# cleaning columns name
+raw[raw == ".."] <- NA
+year_cols <- names(raw)[grepl("(19|20)\\d{2}", names(raw))]
+year_cols
+
+#The regex "(19|20)\\d{2}" matches any four-digit year starting with 19 or 20 instead of using this type: [YR2022]).
+
+
+
+# 2) Long -> add numeric Year from the header
+long <- raw %>%
+  pivot_longer(
+    cols = all_of(year_cols),
+    names_to = "Year_label",
+    values_to = "value"
+  ) %>%
+  mutate(
+    Year = as.integer(str_extract(Year_label, "(19|20)\\d{2}"))
+  )
+long
+# 3) Make Series columns wide by country-year
+long_wide <- long %>%
+  pivot_wider(
+    id_cols = c(`Country Name`, Year),
+    names_from = `Series Name`,
+    values_from = value
+  )
+
+long_wide
+```
+
+## 3.1 Cleaning
+
+Describe how you handled missing values, duplicates, formats.
+
+(Insert code cells – cleaning steps)
+
+```{r}
+# transforming number values from "chr" type to "num" type
+long_2<- long_wide |> mutate(across(-c(1,2),as.numeric))
+long_2
+# removing all the indicators that have missing values >= 40%,to   make results more valid
+# calculate missing percentage per column
+# long_wide
+na_pct <- colMeans(is.na(long_2)) * 100
+na_pct
+#percentage of missing values
+na_table <- data.frame(                   # this 3 lines are optional and just for showing                                               the missing amount of each column in a dataframe                                               format so be easier to read 
+  Column = names(na_pct),
+  MissingPercent = round(na_pct, 2)
+)
+na_table
+
+
+# drop columns (except first two) with ≥ 40% missing
+long_cleaned <- long_2 |>
+    select(`Country Name`, Year, where(~ mean(is.na(.)) < 0.4))
+
+long_cleaned
+
+
+```
+
+## 3.2 Transformation, integration, validation
+
+Conceptual or implemented; note decisions or possible future steps.
+
+(Insert code cells – optional transformation)
+
+```{r}
+# Rename long variable names for easier plotting
+# ---- Rename long variable names for easier plotting and analysis ----
+long_cleaned <- long_cleaned |>
+  rename(
+    country                    = `Country Name`,
+    year                       = Year,
+    mortality                  = `Mortality from CVD, cancer, diabetes or CRD between exact ages 30 and 70 (%)`,
+    health_exp                 = `Current health expenditure (% of GDP)`,
+    life_expectancy            = `Life expectancy at birth, total (years)`,
+    infant_mortality           = `Mortality rate, infant (per 1,000 live births)`,
+    gdp_per_capita             = `GDP per capita (current US$)`,
+    pm25_air_pollution         = `PM2.5 air pollution, mean annual exposure (micrograms per cubic meter)`,
+    co2_emissions_per_capita   = `Carbon dioxide (CO2) emissions excluding LULUCF per capita (t CO2e/capita)`,
+    undernourishment           = `Prevalence of undernourishment (% of population)`,
+    overweight_children        = `Prevalence of overweight, weight for height (modeled estimate, % of children under 5)`,
+    tertiary_enrollment        = `School enrollment, tertiary (% gross)`,
+    renewable_energy           = `Renewable energy consumption (% of total final energy consumption)`
+  )
+names(long_cleaned)
+```
+
+```{r}
+# Validation – check numeric ranges
+# Quick validation of key variable ranges
+summary(select(long_cleaned, health_exp, mortality, life_expectancy, gdp_per_capita))
+
+# Check if any invalid values exist
+long_cleaned %>%
+  summarise(
+    invalid_health_exp = sum(health_exp < 0 | health_exp > 30, na.rm = TRUE),
+    invalid_mortality  = sum(mortality < 0 | mortality > 100, na.rm = TRUE)
+  )
+```
+
+## 3.3 Storing cleaned data
+
+Describe where you saved the processed file and why.
+
+(Insert code cells – write processed file)
+
+```{r}
+long_cleaned
+```
+
+> *making sure the final processed data is ok.*
+
+```{r}
+# write cleaned dataset
+# Save the cleaned dataset for future use
+write_csv(long_cleaned, "data/processed/long_cleaned.csv")
+
+
+```
+
+# 4 Exploratory Data Analysis (EDA)
+
+## 4.1 Variable identification
+
+List variable types and their roles.
+
+(Insert code cells – variable listing)
+
+```{r}
+# identify variable types
+glimpse(long_cleaned)
+head(long_cleaned,10)
+tail(long_cleaned,10)
+names(long_cleaned)
+
+```
+
+## 4.2 Descriptive statistics
+
+Discuss central tendencies, dispersion, outliers.
+
+(Insert code cells – summarise numeric variables)
+
+```{r}
+# descriptive statistics
+# number of missing values for each column
+summary(long_cleaned)
+missed_data <- long_cleaned |> summarise(across(everything(),~sum(is.na(.))))
+missed_data
+
+
+```
+
+```{r}
+#| warning: false
+
+
+
+# Gather the 5 indicators and drop NAs
+box_data <- long_cleaned %>%
+  select(health_exp, mortality, life_expectancy, infant_mortality, gdp_per_capita) %>%
+  pivot_longer(everything(), names_to = "indicator", values_to = "value") %>%
+  filter(!is.na(value))
+
+# Faceted boxplots with independent y-scales
+ggplot(box_data, aes(x = indicator, y = value)) +
+  geom_boxplot(alpha = 0.9) +
+  facet_wrap(~ indicator, scales = "free_y", ncol = 2) +
+  labs(title = "Distributions of Key Indicators",
+       x = NULL, y = "Value") +
+  theme_minimal() +
+  theme(axis.text.x = element_blank(),
+        panel.spacing = unit(1, "lines"))
+```
+
+> *as you can see some data is considered as outlier but we are not going to delete that because we are sure that our source is reliable.*
+
+## 4.3 Numerical analysis
+
+Discuss histograms and boxplots
+
+(Insert code cells - histograms and baxplots)
+
+```{r}
+#histogram only for three countries; developed,emerging and developing
+
+data_subset <- long_cleaned |> 
+  filter(country %in% c("United States", "China", "Nigeria")) |>
+  filter(!is.na(health_exp))
+
+ggplot(data_subset, aes(x = health_exp)) +
+  geom_histogram(fill = "red", color = "white", bins = 6) +
+  facet_wrap(~ `country`, nrow = 1, scales = "free_x") +
+  labs(
+    title = "Health Expenditure (% of GDP) by Country",
+       x = "Current Health Expenditure (% of GDP)",
+       y = "Count" 
+    )+
+  theme_minimal()
+
+
+```
+
+> *we are not going to use this histogram because it doesn't reflect any useful information ,and we rather use scatter plots and line plots for our analysis .*
+
+## 4.4 Categorical analysis
+
+Discuss frequency distributions or group counts.
+
+(Insert code cells – counts or plots)
+
+```{r}
+
+# Filter only the 12 countries and the indicator of interest
+data_line <- long_cleaned %>%
+  filter(!is.na(health_exp))
+
+# Line plot
+ggplot(data_line, aes(x = year, y = health_exp , color = country)) +
+  geom_line(size = 1) +
+  geom_point(size = 1.2) +
+  labs(
+    title = "Trends in Health Expenditure (% of GDP), 12 Countries",
+    x = "Year",
+    y = "Current health expenditure (% of GDP)",
+    color = "Country"
+  ) 
+
+
+
+
+```
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+# Filter the 12 countries and keep only relevant columns
+data_line <- long_cleaned %>%
+  mutate(
+    mortality = `mortality`,
+    health_exp = `health_exp`)%>%
+  filter(!is.na(mortality), !is.na(health_exp))
+
+# Line plot over time
+ggplot(data_line, aes(x = health_exp, y = mortality, color = `country`)) +
+  geom_line(size = 1) +
+  geom_point(size = 1.5) +
+  labs(
+    title = "Mortality from NCDs (30–70) Over Time",
+    x = "health_exp",
+    y = "Mortality (%)",
+    color = "Country"
+  ) 
+
+
+```
+
+```{r}
+# Compute country-level means
+
+country_means <- long_cleaned %>%
+  group_by(country) %>%
+  summarise(
+    mean_mortality  = mean(mortality,  na.rm = TRUE),
+    mean_health_exp = mean(health_exp, na.rm = TRUE)
+  )
+
+ggplot(country_means, aes(mean_health_exp, mean_mortality, color = country)) +
+  geom_point(size = 3)
+  labs(
+    title = "Average Mortality vs. Average Health Expenditure (by Country)",
+    x = "Mean Health Expenditure (% of GDP)",
+    y = "Mean Mortality (%)",
+    color = "Country"
+  )
+```
+
+```{r}
+# bar plot / counts
+#plotting two different indicators for one year
+
+
+# Pick a specific year (e.g. latest available)
+x <- 2019
+
+plot_data <- long_cleaned %>%
+  filter(year == x) %>%
+  select(`country`,
+         `mortality`,
+         `health_exp`) %>%
+  pivot_longer(
+    cols = -`country`,
+    names_to = "Indicator",
+    values_to = "Value"
+  )
+plot
+
+ggplot(plot_data,
+       aes(x = `country`, y = Value, fill = Indicator)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    title = "Mortality vs Health Expenditure by Country (2019)",
+    x = "Country",
+    y = "Value (%)",
+    fill = "Indicator"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+```
+
+### 4.4.1 correlation table
+
+```{r}
+#| message: false
+#| warning: false
+library(ggcorrplot)
+library(reshape2)
+
+# Correlation matrix (numeric cols only)
+num_vars <- long_cleaned |> select(where(is.numeric))
+corr <- cor(num_vars, use = "pairwise.complete.obs")
+
+library(reshape2)
+corr_long <- melt(corr, varnames = c("Var1","Var2"), value.name = "value")
+
+corr_long |>
+  filter(Var1 != Var2) |>
+  arrange(desc(abs(value))) |>
+  head(10)
+
+```
+
+> *the correlation heatmap shows some over all trends ,with a percentage, higher percentages shows higher relations and higher strength, negative amounts shows the inverse but related relationship.*
+
+## 4.5 Interpretation
+
+> *We found that countries spending a smaller percentage of their GDP on healthcare generally have higher mortality rates from major diseases. In contrast, wealthier countries that allocate a larger share of their GDP to health tend to have lower mortality rates. However, **this relationship is not always consistent** —for example, **Japan** has a much lower mortality rate than the **United States**, even though Japan spends almost half as much on health (as a percentage of GDP). This suggests that the efficiency and structure of the healthcare system also play an important role.*
+
+# 5 Documentation and Reflection
+
+> *our main challenge was pivoting the table, as our purpose from that was to set the indicators to be as observations Because we wanted to remove all the indicators that have over 40% Missing data.*
+
+## 5.1 What assumptions did you make?
+
+> *we assumed that higher spending on healthcare would lead to lower mortality rates However, this assumption was not entirely correct, for instance, **Japan** and the **United States** show that higher spending does not always guarantee better outcomes. so the efficiency of the health system can be interpreted from these analysis too.*
+
+## 5.2 What was easy or hard?
+
+> ***Pivoting the table** and **plotting** was the most challenging part of the project, especially getting the visualizations to display correctly. On the other hand, data cleaning, calculating descriptive statistics, and conducting numerical analysis were relatively straightforward.*
+
+## 5.3 What would you do differently next time?
+
+> *Next time, we would rename or shorten the column names **earlier** (we did that after finishing the whole task and we had to change all of the syntax's related to old names) in the process to remove spaces and make them easier to use in code. in general we wont let the column names to be long and contain spaces anymore!*
+
+# 6 Good Practice Reminders
+
+Checklist and reproducibility notes.
+
+-   Comments in code
+-   Relative paths
+-   Push and pull discipline
+-   Consistent naming conventions
+
+# 7 Group Notes and Variations
+
+Describe context-specific adaptations or creative extensions.
+
+# 8 Final Checkpoint Before Submission
+
+Tick items off to ensure readiness.
+
+-   Dataset in /data/raw/
+-   Cleaned dataset in /data/processed/
+-   HTML output in /outputs/
+-   Reflection written
+-   Changes committed and pushed
